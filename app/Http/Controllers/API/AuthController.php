@@ -26,7 +26,7 @@ class AuthController extends Controller
         return response()->json([
             'message'=>'user registered successfully',
             'token'=>$token,
-            'data'=>$user
+            'user'=>new UserResource($user)
         ]);
     }
 }
