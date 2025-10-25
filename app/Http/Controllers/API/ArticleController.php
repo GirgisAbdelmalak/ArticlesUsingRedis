@@ -4,7 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Http\Models\Article;
+use App\Models\Article;
 
 class ArticleController extends Controller
 {
@@ -15,10 +15,18 @@ class ArticleController extends Controller
     {
         //
         $articles = Article::all();
-        return response()->json([
-            'message'=>'Articles fetched successfully',
-            'data'=>$articles
-        ]);
+        if($articles->isEmpty()){
+            return response()->json([
+                'message'=>'No articles Found',
+                'data'=>[]
+            ]);
+        }
+        else{
+            return response()->json([
+                'message'=>'Articles fetched successfully',
+                'data'=>$articles
+            ]);
+        }
     }
 
     /**
