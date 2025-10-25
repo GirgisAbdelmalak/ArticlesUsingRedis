@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\User;
 use App\Http\Resources\UserResource;
+use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
@@ -31,5 +32,26 @@ class AuthController extends Controller
         ]);
     }
 
-    
+    public function login(Request $request){
+        $request->validate([
+            'email'=>'required|email',
+            'password'=>'required|string|min:8'
+        ]);
+
+        $user = User::where('email', $request->email)->first();
+
+        if(!$user || ! Hash::check($request->password, $user->password)){
+            return response()->json([
+                'message'=>'invalid credentials'
+            ], 401);
+        }
+
+        $token = $user->createToken('API Token')->plainTextToken;
+
+        return response()->json([
+            'message'=>'user '. $user->name .' logged in successfully',
+            'token'=>$token,
+            'user'=>new UserResource($user)
+        ]);
+    }
 }
