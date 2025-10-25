@@ -10,5 +10,7 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
-Route::apiResource('/articles', ArticleController::Class);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::apiResource('/articles', ArticleController::class);
+});
 Route::post('/register', [AuthController::class, 'register']);
