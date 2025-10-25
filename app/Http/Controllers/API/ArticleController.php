@@ -35,6 +35,8 @@ class ArticleController extends Controller
     public function store(Request $request)
     {
         //
+        dd($request);
+        $article = Article::Create($request->all());
     }
 
     /**
