@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Article;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
+use App\Http\Resources\ArticleResource;
 
 class ArticleController extends Controller
 {
@@ -51,18 +52,21 @@ class ArticleController extends Controller
             'views'=>0,
             'image'=>null,
         ]);
+        if($request->file('image')){
+            $image = $request->file('image');
+            $filename = time() . '_' . Str::random(8) . '.' .$image->getClientOriginalExtension();
+            $folder = "articles/user_{$user->id}/article_{$article->id}";
+            $path = $image->storeAs($folder, $filename, 'public');
 
-        $image = $request->file('image');
-        $filename = time() . '_' . Str::random(8) . '.' .$image->getClientOriginalExtension();
-        $folder = "articles/user_{$user->id}/article_{$article->id}";
-        $path = $image->storeAs($folder, $filename, 'public');
-
-        $article->update(['image' => $path]);
-
+            $article->update(['image' => $path]);
+        }
+        
         return response()->json([
             'message'=>'Article Created successfully',
-            'data'=>new ArticleResource($article->load($user))
+            'data'=>new ArticleResource($article->load('user'))
         ]);
+
+        
     }
 
     /**
@@ -71,6 +75,19 @@ class ArticleController extends Controller
     public function show(string $id)
     {
         //
+        $article = Article::where('id', $id)->first();
+        if($article){
+            return response()->json([
+                'message'=>'Article fetched successfully',
+                'data'=>new ArticleResource($article->load('user'))
+            ]);
+        }
+        else{
+            return response()->json([
+                'message'=>'No article found with this id',
+                'data'=>[]
+            ],404);
+        }
     }
 
     /**
