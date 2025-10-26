@@ -138,7 +138,20 @@ class ArticleController extends Controller
      */
     public function destroy(string $id)
     {
-        //
+        $article = Article::findorfail($id);
+        Gate::Authorize('manipulate-article', $article);
+        if ($article->image && Storage::disk('public')->exists($article->image)){
+            $directory = dirname($article->image);
+            Storage::disk('public')->delete($article->image);
+            if (empty(Storage::disk('public')->files($directory))) {
+                Storage::disk('public')->deleteDirectory($directory);
+            }
+        }
+        $article->delete();
+
+        return response()->json([
+            'message'=>'Article succussfully deleted'
+        ]);
     }
 
 }
