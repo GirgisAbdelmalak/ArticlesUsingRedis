@@ -5,6 +5,8 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Article;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 
 class ArticleController extends Controller
 {
@@ -35,8 +37,32 @@ class ArticleController extends Controller
     public function store(Request $request)
     {
         //
-        dd($request);
-        $article = Article::Create($request->all());
+        $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'required|string',
+            'image' => 'required|image|max:2048',
+        ]);
+
+        $user = auth()->user(); // same as $request->user();
+
+        $article = $user->articles()->create([
+            'title'=>$request->title,
+            'description'=>$request->description,
+            'views'=>0,
+            'image'=>null,
+        ]);
+
+        $image = $request->file('image');
+        $filename = time() . '_' . Str::random(8) . '.' .$image->getClientOriginalExtension();
+        $folder = "articles/user_{$user->id}/article_{$article->id}";
+        $path = $image->storeAs($folder, $filename, 'public');
+
+        $article->update(['image' => $path]);
+
+        return response()->json([
+            'message'=>'Article Created successfully',
+            'data'=>new ArticleResource($article->load($user))
+        ]);
     }
 
     /**
@@ -62,4 +88,5 @@ class ArticleController extends Controller
     {
         //
     }
+
 }
