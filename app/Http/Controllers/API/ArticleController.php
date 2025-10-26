@@ -8,6 +8,7 @@ use App\Models\Article;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 use App\Http\Resources\ArticleResource;
+use Illuminate\Support\Facades\Gate;
 
 class ArticleController extends Controller
 {
@@ -96,6 +97,40 @@ class ArticleController extends Controller
     public function update(Request $request, string $id)
     {
         //
+        $article = Article::findOrFail($id);
+        $user = auth()->user();
+        Gate::Authorize('manipulate-article', $article);
+
+        $request->validate([
+            'title'=>'sometimes|string|max:255',
+            'description'=>'sometimes|string',
+            'image'=>'sometimes|image'
+        ]);
+
+        $article->update([
+            'title'=>$request->title,
+            'description'=>$request->description
+        ]);
+
+        if($request->hasFile('image')){
+            if($article->image && Storage::disk('public')->exists($article->image)){
+                Storage::disk('public')->delete($article->image);
+            }
+            $image = $request->file('image');
+            $filename = time() . "_" . Str::random(8) . "." . $image->getClientOriginalExtension();
+            $folder = "articles/user_{$article->user_id}/article_{$article->id}";
+            $path = $image->storeAs($folder, $filename, 'public');
+
+            $article->update(['image'=>$path]);
+        }
+
+        return response()->json([
+            'message'=>'Article updated successfully',
+            'data'=>new ArticleResource($article->load('user'))
+        ]);
+
+
+        
     }
 
     /**
