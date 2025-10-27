@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 use App\Http\Resources\ArticleResource;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Cache;
 
 class ArticleController extends Controller
 {
@@ -18,7 +19,10 @@ class ArticleController extends Controller
     public function index()
     {
         //
-        $articles = Article::all();
+        $articles = Cache::remember('articles.all', 60, function(){
+            return Article::with('user')->get();
+        });
+        
         if($articles->isEmpty()){
             return response()->json([
                 'message'=>'No articles Found',
@@ -28,7 +32,7 @@ class ArticleController extends Controller
         else{
             return response()->json([
                 'message'=>'Articles fetched successfully',
-                'data'=>$articles
+                'data'=> ArticleResource::collection($articles)
             ]);
         }
     }
@@ -53,6 +57,9 @@ class ArticleController extends Controller
             'views'=>0,
             'image'=>null,
         ]);
+
+        Cache::forget('articles.all');
+
         if($request->file('image')){
             $image = $request->file('image');
             $filename = time() . '_' . Str::random(8) . '.' .$image->getClientOriginalExtension();
@@ -79,6 +86,7 @@ class ArticleController extends Controller
         $article = Article::where('id', $id)->first();
         if($article){
             $article->increment('views');
+            Cache::forget('articles.all');
             return response()->json([
                 'message'=>'Article fetched successfully',
                 'data'=>new ArticleResource($article->load('user'))
@@ -113,6 +121,8 @@ class ArticleController extends Controller
             'description'=>$request->description
         ]);
 
+        Cache::forget('articels.all');
+
         if($request->hasFile('image')){
             if($article->image && Storage::disk('public')->exists($article->image)){
                 Storage::disk('public')->delete($article->image);
@@ -129,9 +139,6 @@ class ArticleController extends Controller
             'message'=>'Article updated successfully',
             'data'=>new ArticleResource($article->load('user'))
         ]);
-
-
-        
     }
 
     /**
@@ -149,7 +156,7 @@ class ArticleController extends Controller
             }
         }
         $article->delete();
-
+        Cache::forget('articles.all');
         return response()->json([
             'message'=>'Article succussfully deleted'
         ]);
