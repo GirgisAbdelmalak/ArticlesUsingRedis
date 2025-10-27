@@ -78,6 +78,7 @@ class ArticleController extends Controller
         //
         $article = Article::where('id', $id)->first();
         if($article){
+            $article->increment('views');
             return response()->json([
                 'message'=>'Article fetched successfully',
                 'data'=>new ArticleResource($article->load('user'))
