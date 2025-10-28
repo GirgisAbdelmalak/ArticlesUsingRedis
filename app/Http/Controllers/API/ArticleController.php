@@ -85,8 +85,10 @@ class ArticleController extends Controller
         //
         $article = Article::where('id', $id)->first();
         if($article){
-            $article->increment('views');
-            Cache::forget('articles.all');
+            $redisKey = "article:{$article->id}:views";
+            $views = Cache::store('redis')->increment($redisKey);
+            // to read the value of views from redis not from the database
+            $article->views = $views;
             return response()->json([
                 'message'=>'Article fetched successfully',
                 'data'=>new ArticleResource($article->load('user'))
